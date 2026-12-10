@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - feature/hue-secure
     tags:
       - 'v*'
     paths:
@@ -15,6 +16,15 @@ on:
       - '*go*'
       - 'Makefile'
       - '!**/*.md'
+  pull_request:
+    paths:
+      - .github/workflows/build.yml
+      - docker/**
+      - internal/**
+      - pkg/**
+      - www/**
+      - "*go*"
+      - Makefile
   workflow_dispatch:
 
 permissions:
@@ -168,6 +178,7 @@ jobs:
           tags: |
             type=ref,event=branch
             type=semver,pattern={{version}}
+            type=sha,prefix=hue-,enable=${{ github.ref == 'refs/heads/feature/hue-secure' }}
 
       - name: Set up QEMU
         if: matrix.name == 'master' || matrix.name == 'slim'

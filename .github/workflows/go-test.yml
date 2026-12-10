@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - feature/hue-secure
     paths:
       - '.github/workflows/go*'
       - 'internal/**'
