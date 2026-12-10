@@ -132,7 +132,7 @@ func (c *Client) Dial() (err error) {
 		return err
 	}
 	if cipherM2.State != StateM2 {
-		return newResponseError(plainM1, cipherM2)
+		return newResponseError(plainM1.State, cipherM2.State)
 	}
 
 	// 1. generate session shared key
@@ -217,7 +217,7 @@ func (c *Client) Dial() (err error) {
 		return
 	}
 	if plainM4.State != StateM4 {
-		return newResponseError(cipherM3, plainM4)
+		return newResponseError(cipherM3.State, plainM4.State)
 	}
 
 	rw := bufio.NewReadWriter(c.reader, bufio.NewWriter(c.Conn))

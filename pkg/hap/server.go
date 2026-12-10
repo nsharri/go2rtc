@@ -46,7 +46,7 @@ func (s *Server) PairSetup(req *http.Request, rw *bufio.ReadWriter) (id string, 
 		return
 	}
 	if plainM1.State != StateM1 {
-		err = newRequestError(plainM1)
+		err = newRequestError(plainM1.State)
 		return
 	}
 
@@ -99,7 +99,7 @@ func (s *Server) PairSetup(req *http.Request, rw *bufio.ReadWriter) (id string, 
 		return
 	}
 	if plainM3.State != StateM3 {
-		err = newRequestError(plainM3)
+		err = newRequestError(plainM3.State)
 		return
 	}
 
@@ -143,7 +143,7 @@ func (s *Server) PairSetup(req *http.Request, rw *bufio.ReadWriter) (id string, 
 		return
 	}
 	if cipherM5.State != StateM5 {
-		err = newRequestError(cipherM5)
+		err = newRequestError(cipherM5.State)
 		return
 	}
 
@@ -247,7 +247,7 @@ func (s *Server) PairVerify(req *http.Request, rw *bufio.ReadWriter) (id string,
 		return
 	}
 	if plainM1.State != StateM1 {
-		err = newRequestError(plainM1)
+		err = newRequestError(plainM1.State)
 		return
 	}
 
@@ -318,7 +318,7 @@ func (s *Server) PairVerify(req *http.Request, rw *bufio.ReadWriter) (id string,
 		return
 	}
 	if cipherM3.State != StateM3 {
-		err = newRequestError(cipherM3)
+		err = newRequestError(cipherM3.State)
 		return
 	}
 
