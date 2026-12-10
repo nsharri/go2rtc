@@ -79,10 +79,15 @@ const insecurePINs = "00000000 11111111 22222222 33333333 44444444 55555555 6666
 func SanitizePin(pin string) (string, error) {
 	s := strings.ReplaceAll(pin, "-", "")
 	if len(s) != 8 {
-		return "", errors.New("hap: wrong PIN format: " + pin)
+		return "", errors.New("hap: wrong PIN format; expected eight digits")
+	}
+	for _, digit := range s {
+		if digit < '0' || digit > '9' {
+			return "", errors.New("hap: wrong PIN format; expected eight digits")
+		}
 	}
 	if strings.Contains(insecurePINs, s) {
-		return "", errors.New("hap: insecure PIN: " + pin)
+		return "", errors.New("hap: insecure PIN")
 	}
 	// 123-45-678
 	return s[:3] + "-" + s[3:5] + "-" + s[5:], nil
@@ -121,10 +126,10 @@ func Append(items ...any) (b []byte) {
 	return
 }
 
-func newRequestError(req any) error {
-	return fmt.Errorf("hap: wrong request: %#v", req)
+func newRequestError(state byte) error {
+	return fmt.Errorf("hap: unexpected request state M%d", state)
 }
 
-func newResponseError(req, res any) error {
-	return fmt.Errorf("hap: wrong response: %#v, on request: %#v", res, req)
+func newResponseError(request, response byte) error {
+	return fmt.Errorf("hap: unexpected response state M%d after request M%d", response, request)
 }

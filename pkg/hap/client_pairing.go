@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"crypto/sha512"
 	"errors"
+	"fmt"
 	"net"
 	"net/url"
 
@@ -18,7 +19,7 @@ import (
 func Pair(rawURL string) (*Client, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil {
-		return nil, err
+		return nil, errors.New("hap: invalid pairing URL")
 	}
 
 	query := u.Query()
@@ -82,6 +83,7 @@ func (c *Client) Pair(feature, pin string) (err error) {
 		return
 	}
 
+	defer c.Close()
 	c.reader = bufio.NewReader(c.Conn)
 
 	// STEP M1. Send HELLO
@@ -110,11 +112,8 @@ func (c *Client) Pair(feature, pin string) (err error) {
 	if err = tlv8.UnmarshalReader(res.Body, res.ContentLength, &plainM2); err != nil {
 		return
 	}
-	if plainM2.State != StateM2 {
-		return newResponseError(plainM1, plainM2)
-	}
-	if plainM2.Error != 0 {
-		return newPairingError(plainM2.Error)
+	if err = pairSetupResponseError(plainM1.State, plainM2.State, plainM2.Error); err != nil {
+		return
 	}
 
 	// STEP M3. Generate SRP Session using pin
@@ -161,11 +160,8 @@ func (c *Client) Pair(feature, pin string) (err error) {
 	if err = tlv8.UnmarshalReader(res.Body, res.ContentLength, &plainM4); err != nil {
 		return
 	}
-	if plainM4.State != StateM4 {
-		return newResponseError(plainM3, plainM4)
-	}
-	if plainM4.Error != 0 {
-		return newPairingError(plainM4.Error)
+	if err = pairSetupResponseError(plainM3.State, plainM4.State, plainM4.Error); err != nil {
+		return
 	}
 
 	// STEP M4. Verify response
@@ -234,8 +230,8 @@ func (c *Client) Pair(feature, pin string) (err error) {
 	if err = tlv8.UnmarshalReader(res.Body, res.ContentLength, &cipherM6); err != nil {
 		return
 	}
-	if cipherM6.State != StateM6 || cipherM6.Error != 0 {
-		return newResponseError(plainM5, cipherM6)
+	if err = pairSetupResponseError(cipherM5.State, cipherM6.State, cipherM6.Error); err != nil {
+		return
 	}
 
 	// STEP M6. Decrypt payload
@@ -267,7 +263,7 @@ func (c *Client) Pair(feature, pin string) (err error) {
 	}
 
 	if c.DeviceID != plainM6.Identifier {
-		return errors.New("hap: wrong DeviceID: " + plainM6.Identifier)
+		return errors.New("hap: accessory identity mismatch")
 	}
 
 	c.DevicePublic = []byte(plainM6.PublicKey)
@@ -357,9 +353,19 @@ func (c *Client) DeletePairing(id string) error {
 		return err
 	}
 	if plainM2.State != StateM2 {
-		return newResponseError(plainM1, plainM2)
+		return newResponseError(plainM1.State, plainM2.State)
 	}
 
+	return nil
+}
+
+func pairSetupResponseError(request, response, code byte) error {
+	if response != request+1 {
+		return newResponseError(request, response)
+	}
+	if code != 0 {
+		return fmt.Errorf("hap: pair-setup M%d (code %d): %w", response, code, newPairingError(code))
+	}
 	return nil
 }
 

@@ -16,6 +16,19 @@ import (
 )
 
 func apiDiscovery(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("diagnostics") == "1" {
+		entries, err := discoveryEntries()
+		if err != nil {
+			http.Error(w, "homekit: discovery failed", http.StatusInternalServerError)
+			return
+		}
+		reports := make([]discoveryReport, 0, len(entries))
+		for _, entry := range entries {
+			reports = append(reports, homekitReport(entry))
+		}
+		api.ResponsePrettyJSON(w, reports)
+		return
+	}
 	sources, err := discovery()
 	if err != nil {
 		api.Error(w, err)
@@ -109,32 +122,34 @@ func apiHomekitAccessories(w http.ResponseWriter, r *http.Request) {
 func discovery() ([]*api.Source, error) {
 	var sources []*api.Source
 
-	// 1. Get streams from Discovery
-	err := mdns.Discovery(mdns.ServiceHAP, func(entry *mdns.ServiceEntry) bool {
-		log.Trace().Msgf("[homekit] mdns=%s", entry)
-
-		category := entry.Info[hap.TXTCategory]
-		if entry.Complete() && (category == hap.CategoryCamera || category == hap.CategoryDoorbell) {
-			source := &api.Source{
-				Name: entry.Name,
-				Info: entry.Info[hap.TXTModel],
-				URL: fmt.Sprintf(
-					"homekit://%s:%d?device_id=%s&feature=%s&status=%s",
-					entry.IP, entry.Port, entry.Info[hap.TXTDeviceID],
-					entry.Info[hap.TXTFeatureFlags], entry.Info[hap.TXTStatusFlags],
-				),
-			}
-
-			sources = append(sources, source)
-		}
-		return false
-	})
-
+	entries, err := discoveryEntries()
 	if err != nil {
 		return nil, err
 	}
+	for _, entry := range entries {
+		sources = append(sources, &api.Source{
+			Name: entry.Name,
+			Info: entry.Info[hap.TXTModel],
+			URL: fmt.Sprintf("homekit://%s:%d?device_id=%s&feature=%s&status=%s",
+				entry.IP, entry.Port, entry.Info[hap.TXTDeviceID],
+				entry.Info[hap.TXTFeatureFlags], entry.Info[hap.TXTStatusFlags]),
+		})
+	}
 
 	return sources, nil
+}
+
+// discoveryEntries is shared by the existing source list and the diagnostic report.
+func discoveryEntries() ([]*mdns.ServiceEntry, error) {
+	var entries []*mdns.ServiceEntry
+	err := mdns.Discovery(mdns.ServiceHAP, func(entry *mdns.ServiceEntry) bool {
+		category := entry.Info[hap.TXTCategory]
+		if entry.Complete() && (category == hap.CategoryCamera || category == hap.CategoryDoorbell) {
+			entries = append(entries, entry)
+		}
+		return false
+	})
+	return entries, err
 }
 
 func apiPair(id, url string) error {

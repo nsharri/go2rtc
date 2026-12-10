@@ -39,9 +39,9 @@ make build
 docker build -f docker/Dockerfile -t go2rtc:hue-dev .
 ```
 
-The existing Go workflow tests PRs and pushes to `feature/hue-secure`. The existing
+The existing Go workflow tests PRs and pushes to `feature/hue-*` branches. The existing
 build workflow now builds and smoke-tests PR images without registry login or
-publication. Pushes to `feature/hue-secure` also publish its development images
+publication. Pushes to `feature/hue-*` branches also publish development images
 to GHCR using `GITHUB_TOKEN` with `packages: write`; no personal token or DockerHub
 secret is needed in the fork. Enable Actions and package creation in the fork if
 organization policy requires it. Use the full image's `hue-<short-sha>` tag from
@@ -100,3 +100,38 @@ This stops only the development deployment and preserves its bind-mounted config
 The original container remains available. To return to an earlier development
 image, set `HUE_DEV_IMAGE` to the previously recorded tag/digest and run `up -d`.
 Back up the private development config before future pairing experiments.
+
+## Pairing diagnostics (PR 2)
+
+From the Unraid host or the existing SSH tunnel:
+
+```sh
+curl --fail 'http://127.0.0.1:1986/api/discovery/homekit?diagnostics=1'
+```
+
+This read-only report performs mDNS discovery; it does not connect to the camera,
+try a PIN, alter pairing, or read stored stream credentials. Each camera/doorbell
+report includes model, protocol, category, raw feature/status flags, and decoded
+`unpaired`, `hardware_authentication`, and `software_authentication` bits. Missing
+or invalid flags produce `null`, not a guessed capability. An empty array means
+no complete camera/doorbell advertisement was discovered during this scan.
+The report omits accessory names, addresses, device IDs, and setup hashes.
+Model and protocol strings still come from the accessory; review them before
+sharing. The normal discovery response remains unchanged and contains identifiers.
+
+`unpaired` means the accessory advertises that it has no paired controllers.
+Authentication flags describe advertised HAP features; they do not reveal a setup
+code or prove that Hue manufacturer-assisted pairing is supported by go2rtc.
+
+When using the existing pairing UI with a legitimate setup code, rejected HAP
+pair-setup responses identify the response stage (M2, M4 or M6) and numeric HAP
+error code. Unexpected state errors include only state numbers. PIN validation
+errors no longer echo the submitted PIN, and protocol errors no longer dump
+keys, proofs or encrypted payloads. Error 2 means setup-code or signature
+verification failed; it does not prove which one failed. Respect device retry
+limits; this change does not retry or automate pairing attempts.
+
+These changes sanitize pairing errors and the opt-in discovery report, not every
+existing go2rtc endpoint or trace log. Continue keeping raw configuration, URLs,
+and debug logs private. Hardware validation is still required before claiming
+Hue pairing or media compatibility.

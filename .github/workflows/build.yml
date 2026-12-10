@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - master
-      - feature/hue-secure
+      - 'feature/hue-*'
     tags:
       - 'v*'
     paths:
@@ -185,7 +185,7 @@ jobs:
           tags: |
             type=ref,event=branch
             type=semver,pattern={{version}}
-            type=sha,prefix=hue-,enable=${{ github.ref == 'refs/heads/feature/hue-secure' }}
+            type=sha,prefix=hue-,enable=${{ startsWith(github.ref, 'refs/heads/feature/hue-') }}
 
       - name: Set up QEMU
         if: matrix.name == 'master' || matrix.name == 'slim'
