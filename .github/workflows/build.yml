@@ -10,6 +10,7 @@ on:
     paths:
       - '.github/workflows/build.yml'
       - 'docker/**'
+      - 'examples/hue-secure/**'
       - 'internal/**'
       - 'pkg/**'
       - 'www/**'
@@ -20,6 +21,7 @@ on:
     paths:
       - .github/workflows/build.yml
       - docker/**
+      - examples/hue-secure/**
       - internal/**
       - pkg/**
       - www/**
@@ -53,6 +55,11 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
+
+      - name: Validate Hue development deployment
+        env:
+          HUE_DEV_IMAGE: ghcr.io/nsharri/go2rtc:hue-validation
+        run: docker compose -f examples/hue-secure/compose.yaml config --quiet
 
       - name: Build binaries
         run: make build_all
