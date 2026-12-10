@@ -4,17 +4,29 @@ on:
   push:
     branches:
       - master
+      - feature/hue-secure
     tags:
       - 'v*'
     paths:
       - '.github/workflows/build.yml'
       - 'docker/**'
+      - 'examples/hue-secure/**'
       - 'internal/**'
       - 'pkg/**'
       - 'www/**'
       - '*go*'
       - 'Makefile'
       - '!**/*.md'
+  pull_request:
+    paths:
+      - .github/workflows/build.yml
+      - docker/**
+      - examples/hue-secure/**
+      - internal/**
+      - pkg/**
+      - www/**
+      - "*go*"
+      - Makefile
   workflow_dispatch:
 
 permissions:
@@ -43,6 +55,11 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
+
+      - name: Validate Hue development deployment
+        env:
+          HUE_DEV_IMAGE: ghcr.io/nsharri/go2rtc:hue-validation
+        run: docker compose -f examples/hue-secure/compose.yaml config --quiet
 
       - name: Build binaries
         run: make build_all
@@ -168,6 +185,7 @@ jobs:
           tags: |
             type=ref,event=branch
             type=semver,pattern={{version}}
+            type=sha,prefix=hue-,enable=${{ github.ref == 'refs/heads/feature/hue-secure' }}
 
       - name: Set up QEMU
         if: matrix.name == 'master' || matrix.name == 'slim'

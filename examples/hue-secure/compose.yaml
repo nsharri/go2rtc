@@ -1,0 +1,13 @@
+services:
+  go2rtc-hue-dev:
+    image: ${HUE_DEV_IMAGE:?Set HUE_DEV_IMAGE to a tested ghcr.io/nsharri/go2rtc:hue-<sha> tag}
+    container_name: go2rtc-hue-dev
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - /mnt/user/appdata/go2rtc-hue-dev:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
