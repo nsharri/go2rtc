@@ -1,0 +1,13 @@
+# Host networking enables local mDNS discovery. Keep management on loopback.
+api:
+  listen: "127.0.0.1:1986"
+rtsp:
+  listen: "127.0.0.1:8556"
+# No fixed WebRTC listener or external STUN services in this baseline.
+webrtc:
+  listen: ""
+  ice_servers: []
+# Avoid the default SRTP listener colliding with the existing instance.
+srtp:
+  listen: "127.0.0.1:8444"
+streams: {}
